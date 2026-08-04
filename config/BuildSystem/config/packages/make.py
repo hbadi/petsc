@@ -233,6 +233,14 @@ Otherwise try --download-make or install "make" with a package manager.''' % sel
     if 'with-make-load' in self.argDB and self.argDB['with-make-load']:
         make_load = self.argDB['with-make-load']
         self.logPrint('using user-provided make_load = %f' % make_load)
+    else:
+      # On Cygwin and MSYS2 getloadavg() is emulated and make polls it before starting each
+      # job, which throttles the build to a handful of jobs whatever the limit value. An empty
+      # MAKE_LOAD makes lib/petsc/conf/rules_doc.mk emit a bare -l, which removes the limit.
+      (output, error, status) = config.base.Configure.executeShellCommand('uname -s', log = self.log)
+      if not status and ('cygwin' in output.lower() or 'msys' in output.lower()):
+        make_load = ''
+        self.logPrint('Cygwin/MSYS detected: dropping the make -l load limit, it throttles parallelism there')
 
     self.make_np = make_np
     self.make_test_np = make_test_np
